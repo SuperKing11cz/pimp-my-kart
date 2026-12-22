@@ -41,5 +41,6 @@ const Snd = {
   splot() { this.hiss(.2, 1400, .5, 0, 250); this.note(220, .15, 'sine', .3, 70); }, whoosh() { this.hiss(.35, 500, .4, 0, 2600); },
   sizzle() { this.hiss(.9, 5200, .3, 0, 2400); }, rustle() { for (const w of [0, .07, .15]) this.hiss(.12, 2600, .5, w, 1500); this.note(110, .2, 'triangle', .35, 50); },
   gut() { [this.burp, this.fart, this.cough, this.yo][Math.floor(Math.random() * 4)].call(this); },
+  clink(n) { this.note(n < 2 ? 2100 + Math.random() * 900 : 700 + Math.random() * 500, n < 2 ? .16 : .06, 'triangle', .13); },
   smash() { this.note(2400, .18, 'sawtooth', .1, 500); this.hit(); },
 };

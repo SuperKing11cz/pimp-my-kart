@@ -16,6 +16,8 @@ const LINES = {
   boost: ['Wooooo! Out of date and out of control!', 'I can taste colours!'],
   cops: ["It's not loitering if I'm moving!", 'I was never here, officer!', 'Officer, this is an emergency vehicle!'],
   win: ["I'd like to thank my trolley!", "Champion! Do I get a house now?", 'Drinks are on somebody else!'],
+  cup: ['Yooo! I still have no home, but look at all this!', "Best day of my life! I won't remember any of it!", 'I am sharing this with nobody! Except Steve the pigeon!', "Champion! Doctor's gonna be furious!"],
+  trap: ['Who put that there?!', 'I pay taxes for this road! No I do not!', "I'm fine! I'm fine. I'm not fine.", 'This city is trying to kill me!'],
   lose: ['I let them win. For the soup.', 'I was looking for my home!', 'It was the wheel! It only goes left!'],
 };
 const TONE = [[.6, .95], [1.5, 1.45], [1.25, .95], [1.75, 1.15], [.3, 1], [.8, .85]]; // pitch and rate for each racer
