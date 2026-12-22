@@ -1,5 +1,8 @@
 // Track geometry. Everything is looked up by sample index along an evenly spaced loop.
 // Right-hand vector of a tangent (tx,tz) is (-tz,tx), so positive "lat" means right of centre.
+// Jumping and ducking are switched off for now: the webcam does not read them reliably enough. This also removes
+// what needs them (washing lines, rubbish, Bread, Curry). To bring them back, set true and restore the help in index.html.
+const MOVES = false;
 const ROAD = 9, EDGE = 14; // half width of the road, and of the drivable strip (barrier)
 const TRACKS = [
   { name: 'Skid Row', night: true, sky: ['#0d1a22', '#5b4a35'], fog: '#2a2a26', hemi: ['#a9bccb', '#5a4632', .75], sun: ['#b9cbe0', .55],

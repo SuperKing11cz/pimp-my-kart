@@ -157,7 +157,7 @@ function buildWorld(track) {
   // things strung or dumped right across the road: washing lines to duck, rubbish to jump
   const word = (t, c0) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: cv(512, 384, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = c0; c.font = '190px "Permanent Marker",sans-serif'; c.textAlign = 'center'; c.fillText(t, w / 2, 215, w - 30); c.lineWidth = 26; c.strokeStyle = c0; c.beginPath(); for (const x of [100, 256, 412]) { const y = t === 'DUCK' ? 1 : -1; c.moveTo(x - 50, 310 - 35 * y); c.lineTo(x, 310 + 35 * y); c.lineTo(x + 50, 310 - 35 * y); } c.stroke(); }) });
   const words = { duck: word('DUCK', '#ffb52e'), jump: word('JUMP', '#7fe08a') }, hurdles = [];
-  for (const [need, list] of [['duck', d.lines], ['jump', d.bags]]) for (const f of list) {
+  for (const [need, list] of MOVES ? [['duck', d.lines], ['jump', d.bags]] : []) for (const f of list) {
     const i = track.i(f * track.n), g = new THREE.Group(), fix = new Kit(), sway = new Kit(), w0 = i - 46; g.position.copy(track.p[i]); g.rotation.y = track.heading(i); root.add(g);
     add(strip(track, 8, -8, .19, (v, j, l) => [(l + 8) / 16, (j - w0) / 11], w0, w0 + 11), words[need], false);
     if (need === 'duck') {

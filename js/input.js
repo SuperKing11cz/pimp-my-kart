@@ -87,6 +87,7 @@ const Input = {
     const L = above(lw, ls), R = above(rw, rs); s.up = L || R ? s.up + 1 : 0;
     if (s.up >= 2 && s.armed) { s.fire = L && !R ? -1 : 1; s.armed = false; } // left hand throws backwards
     if (!s.up) s.armed = true;
+    if (MOVES) {
     // a jump: shoulders rise quickly above where they normally sit
     if (!s.base) s.base = sy;
     if (s.base - sy > .22 * wide && now > s.calm) { s.hop = true; s.calm = now + 900; }
@@ -97,6 +98,7 @@ const Input = {
     else if (s.duck && now - s.duckAt > 4000) { s.duck = false; s.base = sy; s.calm = now + 600; }
     else if (s.duck && drop < .25 * wide) { s.duck = false; s.calm = Math.max(s.calm, now + 600); } // standing up is not a jump
     s.base += (sy - s.base) * (s.duck ? .006 : Math.abs(s.base - sy) > .12 * wide ? .03 : .12);
+    }
     if (s.up) return; // keep the last steering while throwing
     const dx = rw[0] - lw[0], dy = rw[1] - lw[1], low = sy + 1.5 * wide;
     let ang, full;
@@ -108,7 +110,7 @@ const Input = {
   step(dt) {
     const now = performance.now();
     for (const s of this.players) {
-      if (s.c !== 'cam') { const k = this.keys, [l, r] = s.c === 'arrows' ? ['ArrowLeft', 'ArrowRight'] : ['KeyA', 'KeyD']; s.raw = (k[r] ? 1 : 0) - (k[l] ? 1 : 0); s.duck = !!(s.c === 'arrows' ? k.Slash || k.Numpad0 : k.KeyE); }
+      if (s.c !== 'cam') { const k = this.keys, [l, r] = s.c === 'arrows' ? ['ArrowLeft', 'ArrowRight'] : ['KeyA', 'KeyD']; s.raw = (k[r] ? 1 : 0) - (k[l] ? 1 : 0); s.duck = MOVES && !!(s.c === 'arrows' ? k.Slash || k.Numpad0 : k.KeyE); }
       else if (now - s.seen > 500) { s.raw *= Math.exp(-4 * dt); if (now - s.seen > 1200) s.duck = false; }
       s.steer += (s.raw - s.steer) * (1 - Math.exp(-(s.c === 'cam' ? 18 : 9) * dt));
     }
@@ -139,6 +141,6 @@ addEventListener('keydown', e => {
   if (/^(Arrow|Space|Slash)/.test(e.code) && Input.racing) e.preventDefault();
   Input.keys[e.code] = true; if (e.repeat) return;
   for (const s of Input.players) if ((s.c === 'arrows' && (e.code === 'ArrowUp' || e.code === 'Enter')) || (s.c === 'wasd' && (e.code === 'KeyW' || e.code === 'Space'))) s.fire = 1;
-  for (const s of Input.players) { if (e.code === (s.c === 'arrows' ? 'ArrowDown' : s.c === 'wasd' ? 'KeyS' : '')) s.hop = true; if (e.code === (s.c === 'arrows' ? 'ShiftRight' : s.c === 'wasd' ? 'KeyQ' : '')) s.fire = -1; }
+  for (const s of Input.players) { if (MOVES && e.code === (s.c === 'arrows' ? 'ArrowDown' : s.c === 'wasd' ? 'KeyS' : '')) s.hop = true; if (e.code === (s.c === 'arrows' ? 'ShiftRight' : s.c === 'wasd' ? 'KeyQ' : '')) s.fire = -1; }
 });
 addEventListener('keyup', e => { Input.keys[e.code] = false; }); addEventListener('blur', () => { Input.keys = {}; });

@@ -14,6 +14,7 @@ const ITEMS = {
   curry: svg('<path d="M4 20h32q0 15-16 15T4 20z" fill="#d8402f"/><ellipse cx="20" cy="20" rx="16" ry="4" fill="#ffb52e"/><path d="M13 14q-4-5 0-10M21 14q-4-5 0-10M29 14q-4-5 0-10" stroke="#ff7a1a" stroke-width="3" fill="none"/>'),
 };
 const NAMES = { energy: 'Energy', grease: 'Grease', bottle: 'Bottle', triple: 'Bottles', lid: 'Bin lid', rats: 'Rats', stink: 'Stink', pill: 'Pill', bread: 'Bread', curry: 'Curry' };
+const ROLL = Object.keys(ITEMS).filter(n => MOVES || n !== 'bread' && n !== 'curry');
 const MUCK = {
   pants: '<svg viewBox="0 0 200 170"><path d="M8 12h184l-6 62q-52 6-62 82H76Q66 80 14 74z" fill="#efe6cc" stroke="#1c1a17" stroke-width="5"/><path d="M8 12h184l-2 20H10z" fill="#d8402f"/><g fill="#e0457b"><circle cx="50" cy="54" r="7"/><circle cx="100" cy="66" r="7"/><circle cx="150" cy="54" r="7"/><circle cx="100" cy="112" r="7"/></g><path d="M84 132q16 14 32 0" stroke="#a8854a" stroke-width="6" fill="none"/></svg>',
   poop: '<svg viewBox="0 0 200 170"><g fill="#f1efe4" stroke="#b9b7a4" stroke-width="2"><path d="M40 30q24-16 34 6 14 20-6 30l-2 34q-6 12-10 0l-2-30q-30-6-14-40z"/><path d="M130 50q30-18 40 10 6 26-14 30l-2 44q-6 12-11 0l-3-40q-30-14-10-44z"/><circle cx="104" cy="30" r="9"/><circle cx="96" cy="120" r="12"/></g></svg>',
@@ -75,7 +76,7 @@ function bot(k, dt, gentle) {
 }
 // What this racer should be doing right now: { need: 'duck' | 'jump', t: seconds left, key }
 function cueFor(k) {
-  if (k.trip > 0 || k.done) return null; const v = Math.max(k.v, 8) / track.step; let best = null;
+  if (!MOVES || k.trip > 0 || k.done) return null; const v = Math.max(k.v, 8) / track.step; let best = null;
   const offer = (need, t, key) => { if (t < 1.3 && (!best || t < best.t)) best = { need, t, key }; };
   if (k.safe <= 0) {
     for (const h of world.hurdles) { const d = gap(h.i, k.idx + k.frac); if (d > 0) offer(h.need, d / v, 'h' + h.i + k.lap); }
@@ -171,7 +172,7 @@ function drive(k, dt) {
 }
 // f runs from 0 for the leader to 1 for last place: the further back, the nastier the box
 function draw(r, f) {
-  const w = { energy: 2 + f * 2, grease: 4 - f * 3, bottle: 3, triple: f * 2.2, lid: 3 - f * 2, rats: f > .3 ? 1.6 : 0, stink: f > .3 ? 1.4 : 0, pill: f > .5 ? 2 : .2, bread: 2, curry: 2 };
+  const w = { energy: 2 + f * 2, grease: 4 - f * 3, bottle: 3, triple: f * 2.2, lid: 3 - f * 2, rats: f > .3 ? 1.6 : 0, stink: f > .3 ? 1.4 : 0, pill: f > .5 ? 2 : .2, bread: MOVES ? 2 : 0, curry: MOVES ? 2 : 0 };
   let t = r * Object.values(w).reduce((a, b) => a + b); for (const n in w) if ((t -= w[n]) < 0) return n; return 'bottle';
 }
 function lap(k) {
@@ -188,7 +189,7 @@ function use(k, back) {
   if (it === 'grease') { const at = back === false && k.human ? 36 : -5, o = new THREE.Mesh(jamGeo, jamMat); track.at(k.idx + at, k.lat, o.position); o.scale.set(1.25, .1, 1.25); o.position.y += .12; scene.add(o); jams.push({ o, idx: track.i(k.idx + at), lat: k.lat, by: k, t: clock }); if (k.human) Snd.toss(); }
   if (it === 'stink') { Snd.fart(); for (const q of karts) if (q !== k && !q.done && prog(q) > prog(k)) { if (q.shield > 0) { q.shield = 0; continue; } if (q.trip > 0) continue; q.slow = 3; if (q.human) say(q, 'Something stinks', 1.6); } }
   if (it === 'bottle' || it === 'triple') { const o = mkBottle(), dir = back ? -1 : 1; o.rotation.x = 1.5; scene.add(o); shots.push({ o, dir, v: back ? -39 : 93, k: k.idx + k.frac + 3 * dir, lat: k.lat, by: k, t: clock, foe: back ? null : karts.filter(q => q !== k && !q.done && prog(q) > prog(k)).sort((a, b) => prog(a) - prog(b))[0] }); if (k.human) Snd.toss(); }
-  if (it === 'rats') { const foe = karts.filter(q => q !== k && !q.done).sort((a, b) => prog(b) - prog(a))[0]; if (!foe) return; const o = mkRats(); scene.add(o); shots.push({ o, rats: true, v: 123, k: k.idx + k.frac + 3, lat: k.lat, by: k, t: clock, foe }); if (foe.human) say(foe, 'Rats incoming, jump', 2.5); if (k.human) Snd.toss(); }
+  if (it === 'rats') { const foe = karts.filter(q => q !== k && !q.done).sort((a, b) => prog(b) - prog(a))[0]; if (!foe) return; const o = mkRats(); scene.add(o); shots.push({ o, rats: true, v: 123, k: k.idx + k.frac + 3, lat: k.lat, by: k, t: clock, foe }); if (foe.human) say(foe, MOVES ? 'Rats incoming, jump' : 'Rats incoming', 2.5); if (k.human) Snd.toss(); }
 }
 function splat(k, c, by, how) {
   if (k.safe > 0 || k.done) return false; if (k.pos.y - k.gy > .75) { if (k.human) say(k, 'Dodged', .9); return false; }
@@ -280,7 +281,7 @@ function hud() {
   views.forEach((v, i) => { const k = karts[i], s = Input.players[i]; if (!k) return;
     setT(v, 'p', v.place, ORD[k.place - 1]); setT(v, 'l', v.lapE, `Lap ${clamp(k.lap, 1, LAPS)} of ${LAPS}`); setT(v, 'c', v.cash, `${k.cans} ${k.cans === 1 ? 'can' : 'cans'}`);
     const fx = k.trip > 0 ? 'trip on' : k.slow > 0 ? 'trip gas' : 'trip'; if (v.last.fx !== fx) { v.last.fx = fx; v.tripE.className = fx; }
-    const show = k.roll > 0 ? Object.keys(ITEMS)[Math.floor(clock * 14) % Object.keys(ITEMS).length] : k.item; setT(v, 'i', v.slot, show ? `<div>${ITEMS[show]}${NAMES[show]}${show === 'triple' && k.roll <= 0 ? ' ' + k.ammo : ''}</div>` : '', true);
+    const show = k.roll > 0 ? ROLL[Math.floor(clock * 14) % ROLL.length] : k.item; setT(v, 'i', v.slot, show ? `<div>${ITEMS[show]}${NAMES[show]}${show === 'triple' && k.roll <= 0 ? ' ' + k.ammo : ''}</div>` : '', true);
     const cue = state === 'race' && k.spin <= 0 && k.cue ? k.cue.need : ''; if (v.last.cue !== cue) { v.last.cue = cue; v.cueE.hidden = !cue; v.cueE.className = 'cue ' + cue; v.cueE.textContent = cue ? cue.toUpperCase() + '!' : ''; }
     setT(v, 'mk', v.muckE, k.muck ? MUCK[k.muck.type] : '', true); const y = clock < v.yellTill && !Input.lost(s) ? v.yell : ''; if (v.last.y !== y) { v.last.y = y; v.yellE.hidden = !y; v.yellE.textContent = y; }
     setT(v, 'm', v.msgE, clock < v.until ? v.msg : ''); const lost = Input.lost(s) && !k.done; if (v.last.o !== lost) { v.last.o = lost; v.lostE.hidden = !lost; }

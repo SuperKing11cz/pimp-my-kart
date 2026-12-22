@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Gutter Grand Prix</title>
-<meta name="claude:search" content="A gritty 3D kart racing game for one to four people on one screen. Down-and-out street characters race souped-up shopping trolleys through a run-down city at night, throwing bottles, dropping grease and dodging the cops. Players stand in front of a webcam and steer an imaginary wheel, jump to hop and crouch to duck and raise a hand to throw; keyboard also works. Split screen, similar to Mario Kart style kart racers with motion controls.">
+<meta name="claude:search" content="A gritty 3D kart racing game for one to four people on one screen. Down-and-out street characters race souped-up shopping trolleys through a run-down city at night, throwing bottles, dropping grease and dodging the cops. Players stand in front of a webcam and steer an imaginary wheel and raise a hand to throw; keyboard also works. Split screen, similar to Mario Kart style kart racers with motion controls.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Barlow:wght@500;700&display=swap">
 <style>
@@ -93,14 +93,14 @@ body.turned{position:absolute;left:0;top:0;transform-origin:0 0;transform:transl
 <div class="row"><label for="sens">Steering</label><input id="sens" type="range" min="0.6" max="1.6" step="0.1"><span id="sensT" style="width:62px">Normal</span></div>
 <p id="err" role="status" hidden></p>
 <div class="row"><button class="go" id="start">Loading</button></div>
-<details class="note"><summary>Controls and items</summary><p><b>Keys:</b> arrows steer, up throws, right shift throws back, down hops, slash (the key left of right shift) or numpad 0 ducks. Or A and D steer, W throws, Q throws back, S hops, E ducks.</p><p><b>Duck</b> under washing lines, pigeons and bottles. <b>Jump</b> over rubbish, grease, rats and cops, and to put out burning trousers or shake pants off your face. Ducking slows you a little, so don't live down there.</p><p><b>Boost:</b> hold a hard turn until it sparks, then straighten. Landing a hop gives a small push. Cans add top speed; getting hit costs you three.</p><p><b>Bottle</b> chases the next racer. <b>Bottles</b> gives three. <b>Grease</b> spins whoever drives over it. <b>Energy</b> is a burst of speed. <b>Bin lid</b> blocks a hit. <b>Rats</b> hunt the leader. <b>Stink</b> slows everyone ahead. <b>Pill</b> makes you fast and untouchable, but you steer like it. <b>Bread</b> sends pigeons after the racer ahead: duck each swoop. <b>Curry</b> sets their trousers on fire: three jumps put it out.</p><p><b>Cops</b> chase whoever is in front.</p></details>
+<details class="note"><summary>Controls and items</summary><p><b>Keys:</b> arrows steer, up throws, right shift throws back. Or A and D steer, W throws, Q throws back.</p><p><b>Boost:</b> hold a hard turn until it sparks, then straighten. Cans add top speed; getting hit costs you three.</p><p><b>Bottle</b> chases the next racer. <b>Bottles</b> gives three. <b>Grease</b> spins whoever drives over it. <b>Energy</b> is a burst of speed. <b>Bin lid</b> blocks a hit. <b>Rats</b> hunt the leader. <b>Stink</b> slows everyone ahead. <b>Pill</b> makes you fast and untouchable, but you steer like it.</p><p><b>Cops</b> chase whoever is in front.</p></details>
 <p class="note">Video is processed on this computer and never sent or saved.</p>
 </section></div></main>
 
 <div id="check" class="screen" hidden>
 <h2 id="ctitle">Starting the camera</h2>
 <canvas id="cam" width="1280" height="720"></canvas>
-<div class="how"><span>Tilt your imaginary wheel to steer</span><span>Right hand up throws ahead, left hand up throws back</span><span>Jump to hop over trouble</span><span>Crouch to duck under it</span><button class="quiet" id="back">Back</button><button class="quiet" id="force">Start now</button></div>
+<div class="how"><span>Tilt your imaginary wheel to steer</span><span>Right hand up throws ahead, left hand up throws back</span><button class="quiet" id="back">Back</button><button class="quiet" id="force">Start now</button></div>
 </div>
 
 <div id="results" class="screen" hidden><div class="card"><header><h1 id="rtitle">Results</h1></header><section>
