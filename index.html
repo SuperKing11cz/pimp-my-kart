@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Gutter Grand Prix</title>
+<meta name="claude:search" content="A gritty 3D kart racing game for one to four people on one screen. Down-and-out street characters race souped-up shopping trolleys through a run-down city at night, throwing bottles, dropping grease and dodging the cops. Players stand in front of a webcam and steer an imaginary wheel, jump to hop and raise a hand to throw; keyboard also works. Split screen, similar to Mario Kart style kart racers with motion controls.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Barlow:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light;--red:#b5382a;--deep:#1c1a17;--cream:#c79a62;--choc:#1c1a17;--butter:#ffb52e;--paper:#ece4d0;--card:repeating-linear-gradient(90deg,#0000 0 9px,#0000000d 9px 11px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:#1b2125;color:var(--choc);font:500 17px/1.45 Barlow,system-ui,sans-serif}
+h1,h2,.big,button,.place,.msg{font-family:"Permanent Marker",Barlow,system-ui,sans-serif;font-weight:400}
+h1,h2{margin:0;line-height:1}
+[hidden]{display:none!important}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+button,select{font-size:17px;min-height:44px;border:0;border-radius:4px;cursor:pointer;color:var(--choc)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #1f7fd1;outline-offset:2px}
+.go{background:var(--butter);padding:12px 26px;font-size:23px;box-shadow:0 4px 0 #1c1a17}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #1c1a17}
+.quiet{background:var(--paper);padding:0 16px;box-shadow:0 3px 0 #1c1a1788}
+.screen{position:fixed;inset:0;z-index:5}
+#lobby{display:grid;align-items:safe center;padding:16px clamp(16px,4vw,56px);overflow:auto}
+.card{background:var(--card),var(--cream);width:min(100%,470px);border-radius:3px;overflow:hidden;box-shadow:0 18px 40px #000a}
+.card header{padding:24px 26px 30px;color:var(--paper);background:#24272a}
+h1{font-size:clamp(28px,4.4vw,37px);text-shadow:0 3px 0 #0008}
+.card section{padding:18px 26px 24px;display:grid;gap:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>label,.row>span:first-child{flex:0 0 78px}
+.seg{display:flex;gap:6px;flex:1}
+.seg button{flex:1;background:var(--paper);padding:0 8px}
+.seg button[aria-pressed=true]{background:var(--red);color:#fff}
+.pl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pl label{display:grid;gap:2px;font-size:14px;font-weight:700}
+.pl i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}
+select{width:100%;background:var(--paper);font:700 16px Barlow,system-ui,sans-serif;padding:0 10px}
+input[type=range]{flex:1;accent-color:var(--red);height:44px}
+.note{font-size:15px;margin:0}.note p{margin:8px 0 0}summary{cursor:pointer;font-weight:700;padding:6px 0}
+#err{background:var(--paper);border-left:0;border-radius:4px;padding:10px 14px;color:var(--deep);font-size:15px;margin:0}
+.corner{position:fixed;top:12px;right:12px;z-index:9;display:flex;gap:8px}
+.corner button{background:var(--cream);padding:0 14px;font-size:15px}
+#check{background:#24272a;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:14px;padding:18px clamp(16px,3vw,40px);color:var(--paper);text-align:center}
+#check h2{font-size:clamp(26px,4vw,42px);text-shadow:0 3px 0 #0008;padding-inline:min(230px,22vw)}
+#cam{width:100%;height:100%;object-fit:contain;display:block}
+.how{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 12px;align-items:center}
+.how span{background:var(--cream);color:var(--choc);border-radius:4px;padding:8px 14px;font-weight:700}
+#hud{position:fixed;inset:0;z-index:3;pointer-events:none}
+.view{position:absolute;overflow:hidden;color:#fff;text-shadow:0 2px 0 #0009,0 0 5px #0007;border:2px solid var(--choc)}
+.view.solo{border:0}
+.view.seam .wheel{left:122px}.view.quad.seam .tl{left:122px}
+.place,.lap,.msg{-webkit-text-stroke:6px var(--choc);paint-order:stroke fill}
+.tl{position:absolute;left:14px;top:12px;display:flex;gap:14px;align-items:flex-start}
+.place{font-size:clamp(38px,6vmin,68px);line-height:.95}
+.lap{font-weight:700;font-size:17px}
+.trip{position:absolute;inset:0;opacity:0;transition:opacity .5s}.trip.on{opacity:.34;background:linear-gradient(120deg,#ff3d81,#ffd23f,#29d3a2,#3f8bff,#ff3d81);background-size:300% 300%;animation:tr 4s linear infinite;mix-blend-mode:hard-light}.trip.gas{opacity:.45;background:radial-gradient(circle,#a3b44733 30%,#77852a)}@keyframes tr{to{background-position:300% 300%}}@media(prefers-reduced-motion:reduce){.trip.on{animation:none}}
+.slot{width:68px;height:68px;border-radius:5px;background:var(--cream);border:4px solid var(--c);color:var(--choc);text-shadow:none;display:grid;place-items:center;font-size:13px;font-weight:700;line-height:1;text-align:center}
+.slot svg{width:38px;height:38px;display:block;margin:auto}
+.wheel{position:absolute;left:14px;bottom:14px;width:74px;height:74px}
+.msg{position:absolute;left:0;right:0;top:27%;text-align:center;font-size:clamp(28px,6vmin,64px);line-height:1.05;padding:0 12px}
+.lost{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);background:var(--cream);color:var(--choc);text-shadow:none;font-weight:700;border-radius:4px;padding:8px 14px;width:max-content;max-width:90%}
+#map{position:absolute;width:150px;height:150px;transform:translateX(-50%)}
+#mini{position:absolute;width:208px;height:117px;transform:translateX(-50%);border-radius:4px;border:4px solid var(--cream);background:var(--choc)}
+#count{position:absolute;inset:0;display:grid;place-items:center;font-size:min(38vh,38vw);color:var(--butter);text-shadow:0 8px 0 var(--choc)}
+#results{display:grid;place-items:center;padding:16px;overflow:auto}
+#results .card{width:min(100%,640px)}
+#board{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#board li{display:grid;grid-template-columns:28px 14px minmax(0,1fr) auto auto;gap:10px;align-items:center;background:var(--paper);border-radius:4px;padding:8px 14px;font-weight:700}
+#board li.me{background:var(--butter)}
+#board b{font:400 24px "Permanent Marker",sans-serif}
+#board i{width:14px;height:14px;border-radius:50%}
+@media(max-width:760px){.view.seam .wheel,.view.quad.seam .tl{left:84px}#check{padding-top:66px}#check h2{padding:0}.slot{width:56px;height:56px}.tl{gap:8px;left:10px}#map{width:104px;height:104px}#mini{width:144px;height:81px}#lobby{align-items:safe end}}
+@media(max-height:640px){.card header{padding:14px 22px}.card section{gap:9px;padding:12px 22px 16px}}
+</style></head><body>
+<canvas id="gl"></canvas>
+<div id="hud" hidden><div id="views"></div><canvas id="map" width="300" height="300"></canvas><canvas id="mini" width="416" height="234"></canvas><div id="count" class="big"></div></div>
+<div class="corner"><button id="quit" hidden>Quit race</button><button id="sound" aria-pressed="true">Sound on</button><button id="full">Full screen</button><claude-share></claude-share></div>
+
+<main id="lobby" class="screen"><div class="card">
+<header><h1>Gutter Grand Prix</h1></header>
+<section>
+<p style="margin:0">Six people with nothing left to lose, six stolen trolleys. Steer with an imaginary wheel in front of the webcam.</p>
+<div class="row"><span>Players</span><div class="seg" id="num"></div></div>
+<div class="pl" id="who"></div>
+<div class="row"><span>Track</span><div class="seg" id="trk"></div></div>
+<div class="row"><span>Rivals</span><div class="seg" id="lvl"></div></div>
+<div class="row"><label for="sens">Steering</label><input id="sens" type="range" min="0.6" max="1.6" step="0.1"><span id="sensT" style="width:62px">Normal</span></div>
+<p id="err" role="status" hidden></p>
+<div class="row"><button class="go" id="start">Loading</button></div>
+<details class="note"><summary>Controls and items</summary><p><b>Keys:</b> arrows steer, up throws, right shift throws back, down hops. Or A and D steer, W throws, Q throws back, S hops.</p><p><b>Boost:</b> hold a hard turn until it sparks, then straighten. Landing a hop gives a small push. Cans add top speed; getting hit costs you three.</p><p><b>Bottle</b> chases the next racer. <b>Bottles</b> gives three. <b>Grease</b> spins whoever drives over it. <b>Energy</b> is a burst of speed. <b>Bin lid</b> blocks a hit. <b>Rats</b> hunt the leader. <b>Stink</b> slows everyone ahead. <b>Pill</b> makes you fast and untouchable, but you steer like it.</p><p><b>Cops</b> chase whoever is in front.</p></details>
+<p class="note">Video is processed on this computer and never sent or saved.</p>
+</section></div></main>
+
+<div id="check" class="screen" hidden>
+<h2 id="ctitle">Starting the camera</h2>
+<canvas id="cam" width="1280" height="720"></canvas>
+<div class="how"><span>Tilt your imaginary wheel to steer</span><span>Right hand up throws ahead, left hand up throws back</span><span>Jump to hop over trouble</span><button class="quiet" id="back">Back</button><button class="quiet" id="force">Start now</button></div>
+</div>
+
+<div id="results" class="screen" hidden><div class="card"><header><h1 id="rtitle">Results</h1></header><section>
+<ol id="board"></ol><p class="note" id="rhint"></p>
+<div class="row"><button class="go" id="again">Race again</button><button class="quiet" id="menu">Change setup</button></div></section></div></div>
+<video id="vid" playsinline muted style="position:fixed;width:2px;height:2px;opacity:.01;pointer-events:none"></video>
+<script src="vendor/three.min.js"></script>
+<script src="js/track.js"></script>
+<script src="js/world.js"></script>
+<script src="js/input.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/game.js"></script>
+</body></html>
