@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Gutter Grand Prix</title>
-<meta name="claude:search" content="A gritty 3D kart racing game for one to four people on one screen. Down-and-out street characters race souped-up shopping trolleys through a run-down city at night, throwing bottles, dropping grease and dodging the cops. Players stand in front of a webcam and steer an imaginary wheel, jump to hop and raise a hand to throw; keyboard also works. Split screen, similar to Mario Kart style kart racers with motion controls.">
+<meta name="claude:search" content="A gritty 3D kart racing game for one to four people on one screen. Down-and-out street characters race souped-up shopping trolleys through a run-down city at night, throwing bottles, dropping grease and dodging the cops. Players stand in front of a webcam and steer an imaginary wheel, jump to hop and crouch to duck and raise a hand to throw; keyboard also works. Split screen, similar to Mario Kart style kart racers with motion controls.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Barlow:wght@500;700&display=swap">
 <style>
@@ -56,6 +56,10 @@ input[type=range]{flex:1;accent-color:var(--red);height:44px}
 .slot svg{width:38px;height:38px;display:block;margin:auto}
 .wheel{position:absolute;left:14px;bottom:14px;width:74px;height:74px}
 .msg{position:absolute;left:0;right:0;top:27%;text-align:center;font-size:clamp(28px,6vmin,64px);line-height:1.05;padding:0 12px}
+/* what to do right now, and what the racer is shouting */
+.cue{position:absolute;left:0;right:0;top:11%;text-align:center;font:400 clamp(34px,9vmin,96px)/1 "Permanent Marker",sans-serif;color:var(--butter);-webkit-text-stroke:8px var(--choc);paint-order:stroke fill;animation:cu .32s ease-in-out infinite alternate}.cue.jump{color:#7fe08a;animation-name:cj}.quad .cue{font-size:5vmin;top:9%}@keyframes cu{to{transform:translateY(12px)}}@keyframes cj{to{transform:translateY(-12px)}}
+.yell{position:absolute;left:50%;bottom:104px;transform:translateX(-50%) rotate(-1.5deg);background:var(--paper);color:var(--choc);text-shadow:none;font:400 clamp(16px,2.5vmin,25px)/1.2 "Permanent Marker",sans-serif;border:3px solid var(--choc);border-radius:16px;padding:8px 16px;width:max-content;max-width:74%;text-align:center}.quad .yell{bottom:70px;font-size:16px}
+.muck{position:absolute;inset:0;display:grid;place-items:center}.muck svg{height:78%;max-width:88%;animation:mu .5s ease-in-out infinite alternate}@keyframes mu{from{transform:rotate(-5deg)}to{transform:rotate(5deg) translateY(10px)}}@media(prefers-reduced-motion:reduce){.cue,.muck svg{animation:none}}
 .lost{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);background:var(--cream);color:var(--choc);text-shadow:none;font-weight:700;border-radius:4px;padding:8px 14px;width:max-content;max-width:90%}
 #map{position:absolute;width:150px;height:150px;transform:translateX(-50%)}
 #mini{position:absolute;width:208px;height:117px;transform:translateX(-50%);border-radius:4px;border:4px solid var(--cream);background:var(--choc)}
@@ -68,11 +72,15 @@ input[type=range]{flex:1;accent-color:var(--red);height:44px}
 #board b{font:400 24px "Permanent Marker",sans-serif}
 #board i{width:14px;height:14px;border-radius:50%}
 @media(max-width:760px){.view.seam .wheel,.view.quad.seam .tl{left:84px}#check{padding-top:66px}#check h2{padding:0}.slot{width:56px;height:56px}.tl{gap:8px;left:10px}#map{width:104px;height:104px}#mini{width:144px;height:81px}#lobby{align-items:safe end}}
+/* phone held sideways while its own rotation is locked: turn the whole page instead */
+body.turned{position:absolute;left:0;top:0;transform-origin:0 0;transform:translateX(var(--tx)) rotate(90deg)}
+.small .slot{width:52px;height:52px}.small .slot svg{width:28px;height:28px}.small .wheel{width:56px;height:56px}.small #map{width:104px;height:104px}.small #mini{width:144px;height:81px}.small .yell,.small .lost{bottom:22px;font-size:15px;max-width:52%}.small .tl{gap:8px;left:10px}
+.small #check{padding-top:62px;gap:8px}.small #check h2{padding:0;font-size:20px}.small .how{gap:5px}.small .how span{padding:3px 9px;font-size:13px}
 @media(max-height:640px){.card header{padding:14px 22px}.card section{gap:9px;padding:12px 22px 16px}}
 </style></head><body>
 <canvas id="gl"></canvas>
 <div id="hud" hidden><div id="views"></div><canvas id="map" width="300" height="300"></canvas><canvas id="mini" width="416" height="234"></canvas><div id="count" class="big"></div></div>
-<div class="corner"><button id="quit" hidden>Quit race</button><button id="sound" aria-pressed="true">Sound on</button><button id="full">Full screen</button><claude-share></claude-share></div>
+<div class="corner"><button id="quit" hidden>Quit race</button><button id="sound" aria-pressed="true">Sound on</button><button id="turn" aria-pressed="false" hidden>Play sideways</button><button id="full">Full screen</button><claude-share></claude-share></div>
 
 <main id="lobby" class="screen"><div class="card">
 <header><h1>Gutter Grand Prix</h1></header>
@@ -85,14 +93,14 @@ input[type=range]{flex:1;accent-color:var(--red);height:44px}
 <div class="row"><label for="sens">Steering</label><input id="sens" type="range" min="0.6" max="1.6" step="0.1"><span id="sensT" style="width:62px">Normal</span></div>
 <p id="err" role="status" hidden></p>
 <div class="row"><button class="go" id="start">Loading</button></div>
-<details class="note"><summary>Controls and items</summary><p><b>Keys:</b> arrows steer, up throws, right shift throws back, down hops. Or A and D steer, W throws, Q throws back, S hops.</p><p><b>Boost:</b> hold a hard turn until it sparks, then straighten. Landing a hop gives a small push. Cans add top speed; getting hit costs you three.</p><p><b>Bottle</b> chases the next racer. <b>Bottles</b> gives three. <b>Grease</b> spins whoever drives over it. <b>Energy</b> is a burst of speed. <b>Bin lid</b> blocks a hit. <b>Rats</b> hunt the leader. <b>Stink</b> slows everyone ahead. <b>Pill</b> makes you fast and untouchable, but you steer like it.</p><p><b>Cops</b> chase whoever is in front.</p></details>
+<details class="note"><summary>Controls and items</summary><p><b>Keys:</b> arrows steer, up throws, right shift throws back, down hops, slash (the key left of right shift) or numpad 0 ducks. Or A and D steer, W throws, Q throws back, S hops, E ducks.</p><p><b>Duck</b> under washing lines, pigeons and bottles. <b>Jump</b> over rubbish, grease, rats and cops, and to put out burning trousers or shake pants off your face. Ducking slows you a little, so don't live down there.</p><p><b>Boost:</b> hold a hard turn until it sparks, then straighten. Landing a hop gives a small push. Cans add top speed; getting hit costs you three.</p><p><b>Bottle</b> chases the next racer. <b>Bottles</b> gives three. <b>Grease</b> spins whoever drives over it. <b>Energy</b> is a burst of speed. <b>Bin lid</b> blocks a hit. <b>Rats</b> hunt the leader. <b>Stink</b> slows everyone ahead. <b>Pill</b> makes you fast and untouchable, but you steer like it. <b>Bread</b> sends pigeons after the racer ahead: duck each swoop. <b>Curry</b> sets their trousers on fire: three jumps put it out.</p><p><b>Cops</b> chase whoever is in front.</p></details>
 <p class="note">Video is processed on this computer and never sent or saved.</p>
 </section></div></main>
 
 <div id="check" class="screen" hidden>
 <h2 id="ctitle">Starting the camera</h2>
 <canvas id="cam" width="1280" height="720"></canvas>
-<div class="how"><span>Tilt your imaginary wheel to steer</span><span>Right hand up throws ahead, left hand up throws back</span><span>Jump to hop over trouble</span><button class="quiet" id="back">Back</button><button class="quiet" id="force">Start now</button></div>
+<div class="how"><span>Tilt your imaginary wheel to steer</span><span>Right hand up throws ahead, left hand up throws back</span><span>Jump to hop over trouble</span><span>Crouch to duck under it</span><button class="quiet" id="back">Back</button><button class="quiet" id="force">Start now</button></div>
 </div>
 
 <div id="results" class="screen" hidden><div class="card"><header><h1 id="rtitle">Results</h1></header><section>
@@ -104,5 +112,6 @@ input[type=range]{flex:1;accent-color:var(--red);height:44px}
 <script src="js/world.js"></script>
 <script src="js/input.js"></script>
 <script src="js/sound.js"></script>
+<script src="js/voice.js"></script>
 <script src="js/game.js"></script>
 </body></html>

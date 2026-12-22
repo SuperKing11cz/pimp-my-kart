@@ -13,12 +13,33 @@ const Snd = {
   music(play) {
     this.want = play; if (this.src) { this.src.stop(); this.src = null; }
     if (!play || !this.ctx || !this.song || this.song === 'loading') return;
-    const c = this.ctx, s = this.src = c.createBufferSource(), g = c.createGain(); s.buffer = this.song; s.loop = true; s.loopEnd = 138.1; g.gain.value = .42; // the file is mastered very loud
+    const c = this.ctx, s = this.src = c.createBufferSource(), g = c.createGain(); s.buffer = this.song; s.loop = true; s.loopEnd = 138.1; g.gain.value = .42; this.mus = g; // the file is mastered very loud
     this.an = c.createAnalyser(); this.an.fftSize = 512; this.bins = new Uint8Array(256); s.connect(g).connect(this.out); s.connect(this.an); s.start();
   },
   rush() { if (this.src) this.src.playbackRate.setTargetAtTime(1.1, this.ctx.currentTime, .4); },
   bass() { if (!this.src || !this.on) return 0; this.an.getByteFrequencyData(this.bins); return (this.bins[0] + this.bins[1]) / 510; },
   siren() { for (let i = 0; i < 6; i++) this.note(i % 2 ? 620 : 860, .24, 'square', .07, 0, i * .25); },
   can() { this.note(1500, .07, 'triangle', .2, 2100); }, hop() { this.note(240, .18, 'triangle', .22, 520); },
+  // Street noises. A throat is a buzz pushed through two gliding formants.
+  dip(on) { if (this.mus) this.mus.gain.setTargetAtTime(on ? .16 : .42, this.ctx.currentTime, .12); },
+  throat(d, pitch, f1, f2, v = .5, rough = 0) {
+    const c = this.ctx; if (!c) return; const t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueCurveAtTime(new Float32Array(pitch), t, d);
+    if (rough) { const l = c.createOscillator(), lg = c.createGain(); l.type = 'square'; l.frequency.value = 23; lg.gain.value = rough; l.connect(lg).connect(o.frequency); l.start(t); l.stop(t + d); }
+    for (const f of [f1, f2]) { const b = c.createBiquadFilter(); b.type = 'bandpass'; b.Q.value = 6; b.frequency.setValueCurveAtTime(new Float32Array(f), t, d); o.connect(b).connect(g); }
+    g.gain.setValueCurveAtTime(new Float32Array([0, v, v, v * .8, 0]), t, d); g.connect(this.out); o.start(t); o.stop(t + d + .02);
+  },
+  hiss(d, f, v = .2, when = 0, to = f) {
+    const c = this.ctx; if (!c) return; if (!this.nz) { this.nz = c.createBuffer(1, c.sampleRate, c.sampleRate); const a = this.nz.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
+    const t = c.currentTime + when, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.nz; s.loop = true; b.type = 'bandpass'; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); s.connect(b).connect(g).connect(this.out); s.start(t); s.stop(t + d);
+  },
+  yo() { this.throat(.8, [150, 190, 170, 120], [300, 480, 430, 380], [2200, 1000, 850, 800], .6); },
+  oww() { this.throat(.55, [260, 230, 140], [850, 750, 400], [1300, 1150, 800], .6); },
+  burp() { this.throat(.7, [95, 80, 105, 60], [420, 650, 500, 350], [900, 1200, 1000, 800], .8, 22); },
+  fart() { this.throat(.6, [110, 75, 130, 60], [250, 200, 320, 180], [500, 420, 600, 380], .8, 38); },
+  cough() { for (const w of [0, .28]) { this.hiss(.16, 900, .5, w, 500); this.note(150, .13, 'sawtooth', .12, 90, w); } },
+  coo() { for (const w of [0, .22, .5]) this.note(430, .2, 'sine', .25, w === .22 ? 560 : 380, w); },
+  splot() { this.hiss(.2, 1400, .5, 0, 250); this.note(220, .15, 'sine', .3, 70); }, whoosh() { this.hiss(.35, 500, .4, 0, 2600); },
+  sizzle() { this.hiss(.9, 5200, .3, 0, 2400); }, rustle() { for (const w of [0, .07, .15]) this.hiss(.12, 2600, .5, w, 1500); this.note(110, .2, 'triangle', .35, 50); },
+  gut() { [this.burp, this.fart, this.cough, this.yo][Math.floor(Math.random() * 4)].call(this); },
   smash() { this.note(2400, .18, 'sawtooth', .1, 500); this.hit(); },
 };

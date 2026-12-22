@@ -154,7 +154,24 @@ function buildWorld(track) {
   const cans = [], ck = new Kit(); ck.add(G.cyl, '#e8e4da', [0,0,0], [.5,1.5,.5]).add(G.cyl, '#38b26a', [0,0,0], [.53,.9,.53]).add(G.cyl, '#bfc4c4', [0,.8,0], [.4,.12,.4]);
   const cm0 = ck.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#3a3a30' }));
   [.04, .17, .24, .38, .5, .62, .7, .9].forEach((f, g) => { const from = [-5, 4, 0, 5, -4, 0, 5, -5][g], to = [4, -4, 5, 0, 5, -5, -3, 2][g]; for (let j = 0; j < 6; j++) { const o = cm0.clone(), i = track.i(f * track.n + j * 4), lat = from + (to - from) * j / 5; track.at(i, lat, o.position); o.position.y += 1.2; root.add(o); cans.push({ o, i, lat, off: 0 }); } });
-  return { root, pads, boxes, cans, flames, signs };
+  // things strung or dumped right across the road: washing lines to duck, rubbish to jump
+  const word = (t, c0) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: cv(512, 384, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = c0; c.font = '190px "Permanent Marker",sans-serif'; c.textAlign = 'center'; c.fillText(t, w / 2, 215, w - 30); c.lineWidth = 26; c.strokeStyle = c0; c.beginPath(); for (const x of [100, 256, 412]) { const y = t === 'DUCK' ? 1 : -1; c.moveTo(x - 50, 310 - 35 * y); c.lineTo(x, 310 + 35 * y); c.lineTo(x + 50, 310 - 35 * y); } c.stroke(); }) });
+  const words = { duck: word('DUCK', '#ffb52e'), jump: word('JUMP', '#7fe08a') }, hurdles = [];
+  for (const [need, list] of [['duck', d.lines], ['jump', d.bags]]) for (const f of list) {
+    const i = track.i(f * track.n), g = new THREE.Group(), fix = new Kit(), sway = new Kit(), w0 = i - 46; g.position.copy(track.p[i]); g.rotation.y = track.heading(i); root.add(g);
+    add(strip(track, 8, -8, .19, (v, j, l) => [(l + 8) / 16, (j - w0) / 11], w0, w0 + 11), words[need], false);
+    if (need === 'duck') {
+      for (const x of [-16.6, 16.6]) fix.add(G.cyl, '#6b4a2e', [x,2.5,0], [.22,7,.22]).add(G.box, '#6b4a2e', [x,5.4,0], [1.6,.2,.2]);
+      sway.add(G.box, '#e6dfcc', [0,0,0], [33.2,.07,.07]); const C = ['#d8402f', '#e6dfcc', '#e8a51c', '#2f86c9', '#d9739b', '#5f8a3c'];
+      for (let j = 0; j < 11; j++) { const x = -13.5 + j * 2.7, c = C[(j * 5 + 1) % 6], y = -.1;
+        if (j % 3 == 0) { sway.add(G.box, c, [x,y - .35,0], [1.9,.7,.12]); for (const s of [-1,1]) sway.add(G.box, c, [x + s * .55,y - .95,0], [.75,.7,.12], [0,0,s * .2]); } // big pants
+        else if (j % 3 == 1) sway.add(G.box, c, [x,y - 1.1,0], [1.4,2.1,.12]).add(G.box, c, [x,y - .4,0], [2.5,.6,.12]); // shirt
+        else for (const s of [-.45,.45]) sway.add(G.box, c, [x + s,y - .7,0], [.42,1.4,.14]).add(G.box, c, [x + s + .2,y - 1.35,0], [.8,.38,.14]); } // socks
+    } else for (let j = 0; j < 14; j++) { const x = -13.4 + j * 2.06, s = .95 + rnd() * .3, z = (rnd() - .5) * .8; if (j % 5 == 3) fix.add(G.box, '#a27a4c', [x,.7,z], [1.9,1.4,1.7], [0,rnd(),0]); else fix.add(G.ball, j % 4 == 1 ? '#d8d4c4' : '#24272b', [x,.6 * s,z], [1.15 * s,.95 * s,1.1 * s]).add(G.cone, '#d8402f', [x,1.55 * s,z], [.25,.5,.25]); }
+    const fm = fix.mesh(); g.add(fm); let sw = null; if (need === 'duck') { sw = sway.mesh(); sw.position.y = 5.1; g.add(sw); }
+    hurdles.push({ i, need, sw });
+  }
+  return { root, pads, boxes, cans, flames, signs, hurdles };
 }
 
 const RACERS = [
@@ -189,7 +206,10 @@ function buildKart(n) {
   const sh = new THREE.Mesh(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .45, depthWrite: false })); sh.scale.set(1.6, 1, 2.3); sh.position.y = .24; g.add(sh);
   const bk = new Kit(); for (let i = 0; i < 3; i++) { const a = i * 2.094; bk.add(G.cyl, '#8d9798', [Math.cos(a) * 2.3,1.6,Math.sin(a) * 2.3], [1,.18,1], [Math.PI / 2,0,0].map((r, j) => j == 1 ? 0 : r)).add(G.ring, '#d0d6d6', [Math.cos(a) * 2.3,1.6,Math.sin(a) * 2.3], [1,1,.6]); }
   const bubble = bk.mesh(); bubble.visible = false; g.add(bubble);
-  return { g, body, wheels, bubble, shadow: sh };
+  const pg = new Kit(), birds = new THREE.Group(); pg.add(G.ball, '#7f8790', [0,0,0], [.3,.28,.5]).add(G.ball, '#4d6a62', [0,.25,.42], [.19,.2,.2]).add(G.cone, '#e8a51c', [0,.23,.66], [.06,.2,.06], [Math.PI / 2,0,0]).add(G.box, '#a9b0b6', [0,.1,0], [1.7,.06,.4]).add(G.box, '#5c636b', [0,.05,-.55], [.3,.05,.4]);
+  const p0 = pg.mesh(); for (let i = 0; i < 4; i++) { const p = p0.clone(), a = i * 1.571; p.position.set(Math.cos(a) * 1.9, i % 2 * .5, Math.sin(a) * 1.9); p.rotation.y = -a; birds.add(p); }
+  birds.visible = false; g.add(birds);
+  return { g, body, wheels, bubble, birds, shadow: sh };
 }
 function buildCop() {
   const k = new Kit(); k.add(G.box, '#e9ebe8', [0,1.2,0], [3,1.1,6]).add(G.box, '#15181c', [0,1.2,2], [3.04,1.12,2]).add(G.box, '#15181c', [0,1.2,-2.4], [3.04,1.12,1.3]).add(G.box, '#e9ebe8', [0,2.2,-.3], [2.6,1,2.8]).add(G.box, '#1d2a33', [0,2.2,-.3], [2.66,.7,2.6]).add(G.box, '#1d2a33', [0,2.2,-.3], [2.4,.7,2.9]).add(G.box, '#fff3c4', [.95,1.3,3.02], [.6,.35,.05]).add(G.box, '#fff3c4', [-.95,1.3,3.02], [.6,.35,.05]);
